@@ -1,0 +1,8 @@
+- Clicking a train now highlights the route it will take: the leg it is currently driving, taken from Create's navigation, plus the remaining stops in its schedule. Legs beyond the current one are predicted by CTM's own pathfinding.
+- Added a timetable panel, opened with the new clock button, showing per-station departure boards in the style of Create's in-game station displays: time to arrival, train, and onward destination. Arrival times come from Create's own predictions; rows for stops further down a train's schedule are marked with `~`.
+- Stations can be combined into a single board. Server owners define shared groups with the new `combined_stations` config option; viewers can also create private groups from the map, stored in their own browser.
+- Added `/api/board` and `/api/board.rt` exposing the departure board data.
+- Added `route` and `board` colour options to `map_style`.
+- Added support for Minecraft 26.2.
+- The Fabric build now targets Create Fly 6.0.9, the maintained Fabric port of Create; the official Create Fabric port has no release past Minecraft 1.20.1.
+- Requires Java 25.
