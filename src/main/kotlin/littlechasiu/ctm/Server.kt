@@ -8,6 +8,7 @@ import io.ktor.server.http.content.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.css.*
@@ -16,6 +17,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import littlechasiu.ctm.model.*
 import java.io.Writer
+import java.net.BindException
 
 class Server {
   @OptIn(ExperimentalSerializationApi::class)
@@ -45,35 +47,75 @@ class Server {
 
   private var server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
 
+  /**
+   * Ktor binds the socket in a background coroutine, so a bind failure is
+   * thrown from start() *and* escapes that coroutine. Without a handler the
+   * escaped copy goes to the thread's uncaught-exception handler; route it to
+   * our logger instead (bind failures are already reported by start()).
+   */
+  private val exceptionHandler = CoroutineExceptionHandler { _, e ->
+    if (!e.isBindFailure()) {
+      TrackMap.LOGGER.error("Create Track Map server error", e)
+    }
+  }
+
   fun start() {
     if (!enable) {
       TrackMap.LOGGER.info("Create Track Map server not starting since 'enable' is set to false")
       return
     }
 
-    server = embeddedServer(CIO, port) {
-      install(CORS) {
-        anyHost()
-      }
-      module()
+    val s = embeddedServer(
+      factory = CIO,
+      rootConfig = serverConfig {
+        parentCoroutineContext = exceptionHandler
+        module {
+          install(CORS) {
+            anyHost()
+          }
+          mapRoutes()
+        }
+      },
+    ) {
+      connector { port = this@Server.port }
+      // Without SO_REUSEADDR, Linux refuses to rebind the port for ~60s after a
+      // restart or /ctm reload while map clients were connected (their sockets
+      // linger in TIME_WAIT). This does not let us take a port another program
+      // is actively listening on, on Linux or Windows.
+      reuseAddress = true
     }
+
     try {
-      server?.start(false)
+      s.start(false)
     } catch (e: Exception) {
-      TrackMap.LOGGER.error("Failed to start Create Track Map server on port $port", e)
-      server = null
+      // Tear down the half-started application so nothing is left behind.
+      runCatching { s.stop(0, 0) }
+      if (e.isBindFailure()) {
+        TrackMap.LOGGER.error(
+          "Create Track Map: port $port is already in use by another program, so the map server " +
+            "is not running. Free the port (or change 'server_port' in create-track-map.json), " +
+            "then run /ctm reload."
+        )
+      } else {
+        TrackMap.LOGGER.error("Failed to start Create Track Map server on port $port", e)
+      }
       return
     }
+    server = s
     TrackMap.LOGGER.info("Started Create Track Map server on port $port")
   }
+
+  private fun Throwable.isBindFailure(): Boolean =
+    generateSequence(this) { it.cause }.take(10).any { it is BindException }
 
   fun stop() {
     if (!enable) {
       return
     }
 
+    val s = server ?: return
     TrackMap.LOGGER.info("Stopping Create Track Map server")
-    server?.stop(1000, 5000)
+    s.stop(1000, 5000)
     server = null
   }
 
@@ -115,7 +157,7 @@ class Server {
     get() =
       MapConfig(mapView, dimensions, layers, combinedStations)
 
-  private fun Application.module() {
+  private fun Application.mapRoutes() {
     routing {
       staticResources(
         "/",

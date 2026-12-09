@@ -133,7 +133,8 @@ The following options are available:
 
   // How long to wait between track data updates.
   "watch_interval_seconds": 0.5,
-  // The port the internal web server listens on.
+  // The port the internal web server listens on. If another program is already
+  // using it, CTM logs an error and the map stays off; the game keeps running.
   "server_port": 3876,
 
   "map_style": {
