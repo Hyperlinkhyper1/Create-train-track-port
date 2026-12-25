@@ -98,7 +98,14 @@ tasks {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
   }
 
-  build {
+  // The plain jar lacks the bundled libraries (Ktor etc.) and crashes on world
+  // load, so keep it out of build/libs: only the jar to publish belongs there.
+  jar {
+    archiveClassifier.set("slim")
+    destinationDirectory.set(layout.buildDirectory.dir("devlibs"))
+  }
+
+  assemble {
     dependsOn(shadowJar)
   }
 }

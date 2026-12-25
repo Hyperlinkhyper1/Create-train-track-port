@@ -49,6 +49,10 @@ body:
             label: CTM Version
             description: The version of CTM you were using when the bug occured
             options:
+                - "1.8"
+                - "1.7"
+                - "1.6"
+                - "1.5"
                 - "1.4"
                 - "1.3"
                 - "1.2"
@@ -62,6 +66,8 @@ body:
             label: Create Version
             description: The version of create you were using when the bug occured
             options:
+                - "Create Fly 6.0.9"
+                - "6.0.x"
                 - "0.5.1e"
                 - "0.5.1d"
                 - "0.5.1c"
@@ -130,6 +136,9 @@ body:
             label: Minecraft Version
             description: The version of Minecraft you were using when the bug occured
             options:
+                - "26.3"
+                - "26.2"
+                - "1.21.1"
                 - "1.20.1"
                 - "1.19.2"
                 - "1.19.1"
@@ -141,6 +150,7 @@ body:
             description: The mod loader you were using when the bug occured
             options:
                 - "Fabric"
+                - "NeoForge"
                 - "Forge"
                 - "Quilt"
                 - "Other"

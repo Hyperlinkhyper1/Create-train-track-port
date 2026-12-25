@@ -1,3 +1,5 @@
+- Fixed a crash on world load (`NoClassDefFoundError: io/ktor/server/cio/CIO`) in the 1.6 and 1.7 downloads, which were missing the bundled libraries.
+- The version shown in game now matches the version of the download.
 - Clicking a train now highlights the route it will take: the leg it is currently driving, taken from Create's navigation, plus the remaining stops in its schedule. Legs beyond the current one are predicted by CTM's own pathfinding.
 - Added a timetable panel, opened with the new clock button, showing per-station departure boards in the style of Create's in-game station displays: time to arrival, train, and onward destination. Arrival times come from Create's own predictions; rows for stops further down a train's schedule are marked with `~`.
 - Stations can be combined into a single board. Server owners define shared groups with the new `combined_stations` config option; viewers can also create private groups from the map, stored in their own browser.
